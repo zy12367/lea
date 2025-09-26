@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>分配器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="container">
+  <h1>分配器</h1>
+
+  <!-- 用户模块 -->
+  <section class="card" id="userPanel">
+    <h2>输入微博名获取数据</h2>
+    <label>微博名: <input id="userKey" type="text"></label>
+    <button id="getBtn">获取下一组</button>
+    <div id="getResult"></div>
+  </section>
+
+  <!-- 管理员登录 -->
+  <section class="card" id="adminLoginCard">
+    <h2>管理员登录</h2>
+    <label>管理员密码: <input type="password" id="adminLoginKey"></label>
+    <button id="adminLoginBtn">登录管理员模式</button>
+    <div id="adminLoginResult"></div>
+  </section>
+
+  <!-- 管理员模块 -->
+  <section class="card" id="adminPanel" style="display:none;">
+    <h2>上传 Excel</h2>
+    <form id="uploadForm">
+      <label>Excel 文件: <input type="file" id="fileInput" accept=".xlsx,.xls"></label><br/>
+      <button type="submit">上传覆盖</button>
+    </form>
+    <div id="uploadResult"></div>
+
+    <h2>导出分配日志</h2>
+    <button id="exportBtn">导出 CSV</button>
+  </section>
+</div>
+
+<script>
+let isAdmin = false;
+
+// 管理员登录
+document.getElementById('adminLoginBtn').addEventListener('click', async () => {
+  const key = document.getElementById('adminLoginKey').value.trim();
+  if (!key) return alert('请输入管理员密码');
+  const res = await fetch(`/admin/allocations?adminKey=${encodeURIComponent(key)}&format=json`);
+  const j = await res.json();
+  if(j.ok){
+    isAdmin = true;
+    document.getElementById('adminLoginCard').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+  } else {
+    document.getElementById('adminLoginResult').innerText = j.error || '管理员密码错误';
+  }
+});
+
+// 上传 Excel
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if(!isAdmin) return alert('请先登录管理员模式');
+  const fileInput = document.getElementById('fileInput');
+  if (!fileInput.files.length) return alert('请选择文件');
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  fd.append('adminKey', document.getElementById('adminLoginKey').value.trim());
+  const res = await fetch('/upload-excel', { method: 'POST', body: fd });
+  const j = await res.json();
+  document.getElementById('uploadResult').innerText = JSON.stringify(j,null,2);
+});
+
+// 导出日志
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if(!isAdmin) return alert('请先登录管理员模式');
+  const key = document.getElementById('adminLoginKey').value.trim();
+  window.open(`/admin/allocations?adminKey=${encodeURIComponent(key)}&format=csv`, '_blank');
+});
+
+// 用户获取数据
+document.getElementById('getBtn').addEventListener('click', async () => {
+  const key = document.getElementById('userKey').value.trim();
+  if (!key) return alert('请输入密钥');
+  const res = await fetch('/get',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({key}) });
+  const j = await res.json();
+  const el = document.getElementById('getResult');
+  if(!j.ok){ el.innerText=JSON.stringify(j,null,2); return; }
+  if(!j.data || j.data.length===0){ el.innerText=j.message||'没有更多数据'; return; }
+  const headerSet = new Set(); j.data.forEach(r=>Object.keys(r.data).forEach(k=>headerSet.add(k)));
+  const headers = ['row_index', ...Array.from(headerSet)];
+  let html = '<table class="data-table"><thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>';
+  j.data.forEach(r=>{
+    html+='<tr>';
+    html+=`<td>${r.row_index}</td>`;
+    headers.slice(1).forEach(h=>html+=`<td>${r.data[h]??''}</td>`);
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  html+=`<p>分配：${j.allocation.startRow} — ${j.allocation.endRow} 共 ${j.allocation.count} 条</p>`;
+  el.innerHTML = html;
+});
+</script>
+</body>
+</html>

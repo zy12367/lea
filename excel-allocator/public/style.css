@@ -1,0 +1,44 @@
+body {
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: #fafafa;
+  color: #222;
+}
+
+.container {
+  max-width: 900px;
+  margin: 30px auto;
+  padding: 15px;
+}
+
+.card {
+  background: #fff;
+  padding: 15px;
+  margin: 20px 0;
+  border-left: 4px solid #007BFF;
+  border-radius: 4px;
+}
+
+h1 {
+  font-weight: 600;
+  color: #111;
+}
+
+label {
+  margin-top: 10px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.data-table th, .data-table td {
+  border-bottom: 1px solid #e0e0e0;
+  padding: 8px 12px;
+}
+
+.data-table th {
+  color: #007BFF;
+  font-weight: bold;
+}
